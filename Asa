@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ASA – Africa Smart Accounting | Pré-comptabilité simplifiée pour PME OHADA</title>
+<meta name="description" content="ASA transforme vos factures, reçus et transactions Mobile Money en données financières structurées. Pré-comptabilité automatisée pour PME et cabinets de l'espace OHADA." />
+<meta property="og:title" content="ASA – Africa Smart Accounting" />
+<meta property="og:description" content="Votre gestion financière simplifiée. Votre entreprise mieux structurée." />
+<meta property="og:type" content="website" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        navy: { DEFAULT: "#10233F", light: "#1B3357" },
+        primary: { DEFAULT: "#1769AA", hover: "#12588F", soft: "#EAF3FC" },
+        mist: "#EAF3FC",
+        slategray: "#64748B",
+        success: "#16A36A",
+      },
+      fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+      boxShadow: {
+        card: "0 1px 3px rgba(16,35,63,.08), 0 8px 24px rgba(16,35,63,.06)",
+        float: "0 20px 60px rgba(16,35,63,.18)",
+      },
+    },
+  },
+};
+</script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: Inter, system-ui, sans-serif; }
+  .h1, .h2, .h3 { color: #10233F; font-weight: 700; letter-spacing: -0.01em; }
+  .container-asa { margin-inline: auto; width: 100%; max-width: 72rem; padding-inline: 1rem; }
+  @media (min-width: 640px) { .container-asa { padding-inline: 1.5rem; } }
+  @media (min-width: 1024px) { .container-asa { padding-inline: 2rem; } }
+  [data-lucide] { width: 1.5rem; height: 1.5rem; }
+  .fade { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease; }
+  .fade.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body class="bg-white text-slate-800 antialiased">
+
+<!-- ============ NAVBAR ============ -->
+<header id="navbar" class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-transparent transition-shadow"></header>
+<div id="mobile-menu" class="hidden border-t border-slate-100 bg-white lg:!hidden"></div>
+
+<!-- ============ CONTENU ============ -->
+<main id="app"></main>
+
+<!-- ============ FOOTER ============ -->
+<footer id="footer" class="bg-navy text-blue-100/80"></footer>
+
+<script>
+/* =========================================================
+   ASA – Africa Smart Accounting — Site one-file (vanilla JS)
+   Coordonnées : à configurer par le fondateur (rien d'inventé)
+   ========================================================= */
+const CONTACT = { email: "", phone: "", address: "Cotonou, Bénin" };
+const NAV = [
+  { label: "Accueil", page: "home" },
+  { label: "Fonctionnalités", page: "features" },
+  { label: "Solutions", page: "solutions" },
+  { label: "Tarifs", page: "pricing" },
+  { label: "À propos", page: "about" },
+  { label: "FAQ", page: "faq" },
+  { label: "Contact", page: "contact" },
+];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+/* ---------- Composants réutilisables ---------- */
+const btn = (label, page, opts = {}) =>
+  `<a href="#/${page}" class="inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold h-11 px-6 transition-colors
+    ${opts.light ? "bg-white text-navy hover:bg-blue-50" : opts.outline ? "border border-primary text-primary hover:bg-primary-soft" : "bg-primary text-white hover:bg-primary-hover"} ${opts.class || ""}">${label}</a>`;
+
+const card = (icon, title, desc, extra = "") => `
+  <div class="fade rounded-2xl border border-slate-100 bg-white shadow-card p-6 h-full">
+    ${icon ? `<i data-lucide="${icon}" class="text-primary"></i>` : ""}
+    <h3 class="mt-3 text-lg font-semibold text-navy">${title}</h3>
+    <p class="mt-2 text-sm text-slategray leading-relaxed">${desc}</p>
+    ${extra}
+  </div>`;
+
+const sectionHeading = (title, subtitle, eyebrow) => `
+  <div class="fade mb-10 text-center mx-auto max-w-2xl">
+    ${eyebrow ? `<p class="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">${eyebrow}</p>` : ""}
+    <h2 class="h2 text-2xl sm:text-3xl">${title}</h2>
+    ${subtitle ? `<p class="mt-3 text-slategray">${subtitle}</p>` : ""}
+  </div>`;
+
+const section = (inner, cls = "") => `<section class="py-16 sm:py-20 ${cls}"><div class="container-asa">${inner}</div></section>`;
+
+const pageHero = (title, subtitle) => `
+  <div class="bg-navy py-16 sm:py-20">
+    <div class="container-asa text-center">
+      <h1 class="h1 text-3xl sm:text-4xl text-white">${title}</h1>
+      ${subtitle ? `<p class="mx-auto mt-4 max-w-2xl text-blue-100/90">${subtitle}</p>` : ""}
+    </div>
+  </div>`;
+
+const ctaSection = () => section(`
+  <div class="fade rounded-3xl bg-navy px-6 py-14 text-center sm:px-16">
+    <h2 class="h2 text-2xl sm:text-3xl text-white">Prêt à structurer votre gestion financière ?</h2>
+    <p class="mx-auto mt-4 max-w-xl text-blue-100/90">Découvrez comment ASA simplifie votre pré-comptabilité, du document dispersé aux données prêtes pour votre comptable.</p>
+    <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+      ${btn("Créer mon compte", "register", { light: true, class: "!h-12 px-8 text-base" })}
+      ${btn("Demander une démonstration <i data-lucide='arrow-right' class='h-4 w-4'></i>", "contact?sujet=demonstration", { outline: true, class: "!h-12 px-8 text-base !border-white/40 !text-white hover:!bg-white/10" })}
+    </div>
+  </div>`);
+
+/* ---------- Navbar & Footer ---------- */
+function renderNavbar() {
+  const page = currentRoute().page;
+  document.getElementById("navbar").innerHTML = `
+  <nav class="container-asa flex h-16 items-center justify-between" aria-label="Navigation principale">
+    <a href="#/home" class="flex items-center gap-2" aria-label="ASA – Accueil">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">ASA</span>
+      <span class="hidden sm:block leading-tight text-navy">
+        <span class="block text-sm font-bold">Africa Smart Accounting</span>
+        <span class="block text-[10px] font-medium text-slategray">Pré-comptabilité OHADA</span>
+      </span>
+    </a>
+    <ul class="hidden lg:flex items-center gap-1">
+      ${NAV.map((n) => `<li><a href="#/${n.page}" class="rounded-md px-3 py-2 text-sm font-medium transition-colors ${page === n.page ? "text-primary" : "text-slate-700 hover:text-primary hover:bg-primary-soft"}">${n.label}</a></li>`).join("")}
+    </ul>
+    <div class="hidden lg:flex items-center gap-2">
+      <a href="#/login" class="inline-flex items-center rounded-lg h-9 px-4 text-sm font-semibold text-navy hover:bg-primary-soft">Se connecter</a>
+      ${btn("Demander une démonstration", "contact?sujet=demonstration", { class: "!h-9 px-4" })}
+    </div>
+    <button class="lg:hidden p-2" onclick="toggleMenu()" aria-expanded="false" aria-label="Ouvrir le menu">
+      <i data-lucide="menu" id="menu-icon"></i>
+    </button>
+  </nav>`;
+  document.getElementById("mobile-menu").innerHTML = `
+    <ul class="container-asa flex flex-col gap-1 py-4">
+      ${NAV.map((n) => `<li><a href="#/${n.page}" class="block rounded-md px-3 py-2.5 text-sm font-medium ${page === n.page ? "bg-primary-soft text-primary" : "text-slate-700"}">${n.label}</a></li>`).join("")}
+      <li class="mt-3 flex flex-col gap-2">
+        <a href="#/login" class="inline-flex items-center justify-center rounded-lg h-11 px-6 border border-primary text-primary text-sm font-semibold hover:bg-primary-soft">Se connecter</a>
+        ${btn("Demander une démonstration", "contact?sujet=demonstration")}
+      </li>
+    </ul>`;
+  lucide.createIcons();
+}
+window.toggleMenu = () => document.getElementById("mobile-menu").classList.toggle("hidden");
+
+function renderFooter() {
+  const cols = [
+    ["Navigation", [["Accueil","home"],["Fonctionnalités","features"],["Tarifs","pricing"],["À propos","about"],["FAQ","faq"],["Contact","contact"]]],
+    ["Solutions", [["Pour les PME","solutions-pme"],["Pour les cabinets","solutions-cabinets"]]],
+    ["Fonctionnalités", [["Collecte documentaire","features"],["Tableau de bord","features"],["Exports CSV / Excel","features"]]],
+    ["Légal", [["Mentions légales","mentions"],["Politique de confidentialité","confidentialite"],["Conditions d'utilisation","conditions"]]],
+  ];
+  document.getElementById("footer").innerHTML = `
+  <div class="container-asa grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-6">
+    <div class="lg:col-span-2">
+      <a href="#/home" class="flex items-center gap-2">
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">ASA</span>
+        <span class="leading-tight text-white">
+          <span class="block text-sm font-bold">Africa Smart Accounting</span>
+          <span class="block text-[10px] font-medium text-blue-100/60">Pré-comptabilité OHADA</span>
+        </span>
+      </a>
+      <p class="mt-4 max-w-xs text-sm leading-relaxed">Plateforme SaaS de pré-comptabilité automatisée et de structuration financière pour les PME, commerces, coopératives et cabinets comptables de l'espace OHADA.</p>
+      <div class="mt-4 text-sm">
+        ${CONTACT.email ? `<p>Email : <a class="hover:text-white" href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>` : ""}
+        ${CONTACT.phone ? `<p>Tél : <a class="hover:text-white" href="tel:${CONTACT.phone}">${CONTACT.phone}</a></p>` : ""}
+        <p>${esc(CONTACT.address)}</p>
+      </div>
+    </div>
+    ${cols.map(([title, links]) => `
+      <div>
+        <h3 class="mb-3 text-sm font-semibold text-white">${title}</h3>
+        <ul class="space-y-2 text-sm">${links.map(([l, p]) => `<li><a class="hover:text-white transition-colors" href="#/${p}">${l}</a></li>`).join("")}</ul>
+      </div>`).join("")}
+  </div>
+  <div class="border-t border-white/10 py-6 text-center text-xs">© ${new Date().getFullYear()} ASA – Africa Smart Accounting. Tous droits réservés.</div>`;
+  lucide.createIcons();
+}
+
+/* ---------- Hero Dashboard ---------- */
+const heroDashboard = () => `
+  <div class="fade rounded-2xl bg-white shadow-float ring-1 ring-slate-100 overflow-hidden" aria-label="Aperçu du tableau de bord ASA">
+    <div class="flex items-center gap-2 border-b border-slate-100 bg-navy px-4 py-3">
+      <span class="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-white">ASA</span>
+      <span class="text-xs font-semibold text-white/90">Tableau de bord — Boutique Demo SARL</span>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="grid grid-cols-3 gap-3">
+        ${[["wallet","Encaissements","1 240 000 F","+12%","text-success"],["file-text","Pièces ce mois","86","+9","text-success"],["landmark","À rapprocher","14","3 urg.","text-amber-600"]]
+          .map(([ic, l, v, t, c]) => `
+          <div class="rounded-xl border border-slate-100 p-3">
+            <i data-lucide="${ic}" class="h-4 w-4 text-primary"></i>
+            <p class="mt-2 text-[10px] uppercase tracking-wide text-slategray">${l}</p>
+            <p class="text-sm font-bold text-navy">${v}</p>
+            <p class="text-[10px] font-semibold ${c}">${t}</p>
+          </div>`).join("")}
+      </div>
+      <div class="rounded-xl border border-slate-100 p-4">
+        <p class="mb-3 text-xs font-semibold text-navy">Trésorerie — 6 derniers mois</p>
+        <svg viewBox="0 0 300 80" class="w-full" role="img" aria-label="Évolution de la trésorerie">
+          <polygon fill="rgba(23,105,170,0.08)" points="0,60 50,52 100,55 150,40 200,44 250,25 300,18 300,80 0,80"/>
+          <polyline fill="none" stroke="#1769AA" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="0,60 50,52 100,55 150,40 200,44 250,25 300,18"/>
+        </svg>
+      </div>
+      <div class="rounded-xl border border-slate-100 p-4">
+        <p class="mb-3 text-xs font-semibold text-navy">Dernières transactions</p>
+        <ul class="space-y-2 text-xs">
+          ${[["smartphone","Mobile Money · Vente #1042","+ 45 000 F","text-success"],["file-text","Facture MECeF · Fournisseur Sika","− 120 000 F","text-navy"],["landmark","Banque · Virement client","+ 300 000 F","text-success"]]
+            .map(([ic, l, a, c]) => `
+            <li class="flex items-center justify-between gap-2 rounded-lg bg-primary-soft/60 px-3 py-2">
+              <span class="flex items-center gap-2 text-slate-700"><i data-lucide="${ic}" class="h-3.5 w-3.5 text-primary"></i>${l}</span>
+              <span class="font-semibold ${c}">${a}</span>
+            </li>`).join("")}
+        </ul>
+      </div>
+    </div>
+  </div>`;
+
+/* =========================================================
+   PAGES
+   ========================================================= */
+const PAGES = {};
+
+PAGES.home = () => `
+  <!-- HERO -->
+  <section class="bg-gradient-to-b from-primary-soft to-white">
+    <div class="container-asa grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-2">
+      <div>
+        <p class="fade mb-4 inline-flex rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-primary ring-1 ring-primary/20">Conçu pour l'espace OHADA · Bénin</p>
+        <h1 class="fade h1 text-3xl sm:text-4xl lg:text-[2.75rem] leading-tight">La pré-comptabilité de votre entreprise, enfin simplifiée.</h1>
+        <p class="fade mt-5 max-w-xl text-lg text-slategray">Centralisez vos factures, reçus et transactions Mobile Money. ASA vous aide à organiser vos données financières et à préparer vos opérations comptables plus facilement.</p>
+        <div class="fade mt-8 flex flex-col gap-3 sm:flex-row">
+          ${btn("Découvrir ASA <i data-lucide='arrow-right' class='h-4 w-4'></i>", "features", { class: "!h-12 px-8 text-base" })}
+          ${btn("Demander une démonstration", "contact?sujet=demonstration", { outline: true, class: "!h-12 px-8 text-base" })}
+        </div>
+      </div>
+      ${heroDashboard()}
+    </div>
+  </section>
+
+  <!-- DIFFICULTÉS -->
+  ${section(`
+    ${sectionHeading("La gestion financière des PME, un casse-tête quotidien", "Ces difficultés sont familières ? Vous n'êtes pas seul.", "Le constat")}
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      ${card("file-stack", "Documents dispersés", "Factures et reçus éparpillés entre WhatsApp, tiroirs, emails et cahiers.")}
+      ${card("line-chart", "Suivi financier compliqué", "Difficile de savoir où en est la trésorerie sans passer des heures à tout compiler.")}
+      ${card("repeat", "Transactions difficiles à rapprocher", "Rapprocher Mobile Money, banque et espèces avec les justificatifs prend un temps fou.")}
+      ${card("clock", "Préparation comptable chronophage", "Chaque fin de période devient une course pour rassembler et trier les pièces.")}
+    </div>`)}
+
+  <!-- COMMENT ÇA MARCHE -->
+  ${section(`
+    <div class="fade mb-10 text-center">
+      <p class="mb-2 text-sm font-semibold uppercase tracking-wide text-blue-200">Comment fonctionne ASA ?</p>
+      <h2 class="h2 text-2xl sm:text-3xl text-white">Quatre étapes, du document aux données prêtes</h2>
+    </div>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      ${[["message-circle","1. Collectez vos documents","Envoyez vos factures et reçus via WhatsApp ou importez-les directement dans ASA."],
+         ["scan-text","2. Extraction automatique","ASA lit vos documents, y compris les factures MECeF, et en extrait les informations clés."],
+         ["sparkles","3. Vérifiez la pré-imputation","Validez les propositions de comptes SYSCOHADA suggérées automatiquement."],
+         ["download","4. Exportez vos données","Récupérez des exports structurés, prêts pour votre comptable ou votre cabinet."]]
+        .map(([ic, t, d]) => `
+        <div class="fade h-full rounded-2xl bg-white/5 p-6 ring-1 ring-white/10">
+          <i data-lucide="${ic}" class="text-blue-200"></i>
+          <h3 class="mt-4 text-base font-semibold text-white">${t}</h3>
+          <p class="mt-2 text-sm text-blue-100/80 leading-relaxed">${d}</p>
+        </div>`).join("")}
+    </div>`, "bg-navy")}
+
+  <!-- AVANTAGES -->
+  ${section(`
+    ${sectionHeading("Des bénéfices concrets pour votre entreprise", "", "Avantages")}
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      ${[["clock","Gain de temps","Moins de saisie manuelle, plus de temps pour piloter votre activité."],
+         ["folder-check","Organisation documentaire","Tous vos justificatifs centralisés, classés et retrouvables en quelques secondes."],
+         ["landmark","Suivi de trésorerie","Visualisez vos entrées et sorties Cash, Mobile Money et Banque."],
+         ["handshake","Collaboration avec les cabinets","Partagez des données propres et structurées avec votre comptable."],
+         ["clipboard-check","Préparation financière","Arrivez à chaque échéance comptable avec des dossiers prêts."]]
+        .map(([ic, t, d]) => card(ic, t, d)).join("")}
+    </div>`)}
+
+  <!-- SECTEURS -->
+  ${section(`
+    ${sectionHeading("Pensé pour les réalités des entreprises d'Afrique francophone", "", "Secteurs")}
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      ${[["briefcase","PME"],["store","Commerces"],["graduation-cap","Écoles privées"],["pill","Pharmacies"],["users","Coopératives"],["building-2","Cabinets comptables"]]
+        .map(([ic, l]) => `
+        <div class="fade flex flex-col items-center gap-2 rounded-2xl bg-white p-5 text-center shadow-card">
+          <i data-lucide="${ic}" class="text-primary"></i>
+          <span class="text-sm font-semibold text-navy">${l}</span>
+        </div>`).join("")}
+    </div>`, "bg-primary-soft")}
+  ${ctaSection()}`;
+
+PAGES.features = () => {
+  const modules = [
+    ["collecte","message-circle","Collecte documentaire via WhatsApp","Envoyez vos factures et reçus directement depuis WhatsApp : ASA les centralise et les classe automatiquement.","ok"],
+    ["mecef","file-text","Reconnaissance des factures MECeF","Lecture et interprétation des factures normalisées MECeF pour une extraction fiable des montants et identifiants.","dev"],
+    ["extraction","scan-text","Extraction intelligente des données","Montants, dates, fournisseurs et références sont extraits automatiquement de vos documents.","ok"],
+    ["mobile-money","smartphone","Importation des relevés Mobile Money","Importez vos relevés Mobile Money pour retrouver chaque transaction au même endroit.","ok"],
+    ["banque","landmark","Importation des relevés bancaires","Centralisez vos relevés bancaires avec le reste de vos flux financiers.","ok"],
+    ["rapprochement","link","Rapprochement des transactions","ASA associe automatiquement transactions et justificatifs pour un suivi cohérent.","dev"],
+    ["pre-imputation","bar-chart-3","Pré-imputation assistée SYSCOHADA","Propositions de comptes selon le plan SYSCOHADA, à valider avant export vers votre comptable.","dev"],
+    ["tableau-de-bord","trending-up","Tableau de bord de trésorerie","Visualisez en un coup d'œil vos entrées, sorties et soldes par canal (Cash, Mobile Money, Banque).","ok"],
+    ["exports","upload","Export CSV et Excel","Exportez vos données structurées au format CSV ou Excel pour vos outils comptables.","ok"],
+    ["multi","folder","Gestion multi-entreprises et multi-dossiers","Un espace unique pour gérer plusieurs entreprises ou dossiers clients.","dev"],
+  ];
+  return `
+  ${pageHero("Fonctionnalités ASA", "Des modules conçus pour transformer vos documents financiers dispersés en données structurées, prêtes pour la comptabilité.")}
+  ${section(`
+    ${sectionHeading("Les modules ASA", "ASA évolue rapidement. Certaines fonctionnalités sont en développement et le sont clairement indiquées.")}
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      ${modules.map(([id, ic, t, d, s]) => `
+        <div id="${id}" class="fade scroll-mt-24">
+          <div class="rounded-2xl border border-slate-100 bg-white shadow-card p-6 h-full ${s === "dev" ? "opacity-90" : ""}">
+            <div class="flex items-start justify-between">
+              <i data-lucide="${ic}" class="text-primary"></i>
+              ${s === "dev"
+                ? `<span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700"><i data-lucide="wrench" class="h-3 w-3 mr-1"></i>En développement</span>`
+                : `<span class="inline-flex items-center rounded-full bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-success"><i data-lucide="badge-check" class="h-3 w-3 mr-1"></i>Disponible</span>`}
+            </div>
+            <h3 class="mt-3 text-base font-semibold text-navy">${t}</h3>
+            <p class="mt-2 text-sm text-slategray leading-relaxed">${d}</p>
+          </div>
+        </div>`).join("")}
+    </div>`)}
+  ${ctaSection()}`;
+};
+
+const solutionPage = (title, subtitle, heading, items, ctaLabel) => `
+  ${pageHero(title, subtitle)}
+  ${section(`
+    <div class="fade mb-10 max-w-2xl">
+      <p class="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">Ce que ASA apporte</p>
+      <h2 class="h2 text-2xl sm:text-3xl">${heading}</h2>
+    </div>
+    <div class="grid gap-6 sm:grid-cols-2">
+      ${items.map(([t, d]) => `
+        <div class="fade rounded-2xl border border-slate-100 bg-white shadow-card p-6">
+          <i data-lucide="check-circle-2" class="text-success"></i>
+          <h3 class="mt-2 text-base font-semibold text-navy">${t}</h3>
+          <p class="mt-2 text-sm text-slategray leading-relaxed">${d}</p>
+        </div>`).join("")}
+    </div>
+    <div class="fade mt-10 text-center">${btn(ctaLabel + " <i data-lucide='arrow-right' class='h-4 w-4'></i>", "contact?sujet=demonstration", { class: "!h-12 px-8 text-base" })}</div>`)}
+  ${ctaSection()}`;
+
+PAGES["solutions-pme"] = () => solutionPage("ASA pour les PME",
+  "Reprenez le contrôle de vos documents et de votre trésorerie, sans expertise comptable.",
+  "Moins de papier, plus de clarté",
+  [["Organiser les factures","Vos factures fournisseurs et clients regroupées au même endroit, classées et recherchables."],
+   ["Suivre les entrées et sorties","Une vue claire de votre trésorerie : Cash, Mobile Money et Banque."],
+   ["Centraliser les justificatifs","Plus de pièces égarées : chaque transaction a son justificatif rattaché."],
+   ["Préparer les documents pour le comptable","Livrez à votre comptable des données structurées et complètes, sans allers-retours."]],
+  "Demander une démonstration");
+
+PAGES["solutions-cabinets"] = () => solutionPage("ASA pour les cabinets comptables",
+  "Concentrez-vous sur l'expertise, pas sur la collecte des pièces.",
+  "Tous vos dossiers clients, centralisés",
+  [["Centraliser les pièces des clients","Recevez les justificatifs de vos clients déjà collectés et classés dans ASA."],
+   ["Gérer plusieurs dossiers","Un espace unique pour naviguer entre les dossiers de tous vos clients."],
+   ["Réduire les tâches répétitives","Moins de relances, de tri manuel et de ressaisie de pièces."],
+   ["Accélérer la préparation comptable","Des données pré-triées et pré-imputées pour démarrer plus vite chaque dossier."],
+   ["Exporter les données structurées","Exports CSV/Excel prêts à intégrer dans vos outils et process comptables."]],
+  "Demander une démonstration");
+
+PAGES.solutions = () => `
+  ${pageHero("Nos solutions", "Des parcours pensés pour les PME et pour les cabinets comptables de l'espace OHADA.")}
+  ${section(`
+    ${sectionHeading("Choisissez votre profil")}
+    <div class="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2">
+      ${[["briefcase","Pour les PME","Organisez vos factures, suivez votre trésorerie et préparez vos documents pour votre comptable.","solutions-pme"],
+         ["building-2","Pour les cabinets","Centralisez les pièces de vos clients, gérez vos dossiers et accélérez la préparation comptable.","solutions-cabinets"]]
+        .map(([ic, t, d, p]) => `
+        <a href="#/${p}" class="fade block">
+          <div class="rounded-2xl border border-slate-100 bg-white shadow-card p-6 h-full transition-shadow hover:shadow-float">
+            <i data-lucide="${ic}" class="h-8 w-8 text-primary"></i>
+            <h3 class="mt-3 text-lg font-semibold text-navy">${t}</h3>
+            <p class="mt-2 text-sm text-slategray leading-relaxed">${d}</p>
+            <p class="mt-3 text-sm font-semibold text-primary flex items-center gap-1">En savoir plus <i data-lucide="arrow-right" class="h-4 w-4"></i></p>
+          </div>
+        </a>`).join("")}
+    </div>`)}`;
+
+PAGES.pricing = () => `
+  ${pageHero("Tarifs simples et transparents", "Trois formules adaptées à votre taille et à vos ambitions. Sans engagement caché.")}
+  ${section(`
+    <div class="grid gap-6 lg:grid-cols-3">
+      ${[
+        { name: "Starter", price: "10 000", desc: "Pour démarrer une organisation saine de vos documents.", hl: false,
+          f: ["Jusqu'à 100 pièces par mois", "Collecte documentaire", "Suivi de trésorerie de base", "Rappels documentaires"] },
+        { name: "Croissance", price: "25 000", desc: "Pour les entreprises qui veulent une vision financière complète.", hl: true,
+          f: ["Volume élargi de documents", "Suivi Cash, Mobile Money et Banque", "Tableau de bord analytique", "Synthèse financière"] },
+        { name: "Cabinet Pro", price: "75 000", desc: "Pour les cabinets qui gèrent plusieurs clients.", hl: false,
+          f: ["Jusqu'à 20 dossiers inclus", "Gestion multi-clients", "Pré-imputation assistée", "Exports comptables"] },
+      ].map((p) => `
+        <div class="fade relative">
+          <div class="rounded-2xl border border-slate-100 bg-white shadow-card p-6 h-full ${p.hl ? "ring-2 ring-primary" : ""}">
+            ${p.hl ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white">Recommandé</span>` : ""}
+            <h3 class="text-lg font-semibold text-navy">${p.name}</h3>
+            <p class="mt-4"><span class="text-4xl font-bold text-navy">${p.price}</span> <span class="text-sm text-slategray">FCFA/mois</span></p>
+            <p class="mt-2 text-sm text-slategray">${p.desc}</p>
+            <ul class="mt-5 space-y-3 text-sm">
+              ${p.f.map((x) => `<li class="flex items-start gap-2"><i data-lucide="check" class="h-4 w-4 mt-0.5 text-success shrink-0"></i>${x}</li>`).join("")}
+            </ul>
+            ${btn("Choisir cette formule", "contact?sujet=inscription", p.hl ? { class: "w-full mt-6" } : { outline: true, class: "w-full mt-6" })}
+          </div>
+        </div>`).join("")}
+    </div>
+    <div class="fade mx-auto mt-12 max-w-3xl rounded-2xl bg-primary-soft p-6 text-sm leading-relaxed">
+      <p class="font-semibold text-navy">Conditions commerciales</p>
+      <p class="mt-2 text-slategray">Les tarifs sont indiqués en FCFA, hors taxes applicables. Les volumes inclus (nombre de pièces, nombre de dossiers) sont précisés dans chaque formule ; tout dépassement fera l'objet de frais supplémentaires qui seront définis et communiqués avant facturation. Certaines fonctionnalités mentionnées sont encore « en développement » : leur disponibilité peut influencer le contenu des formules. Les conditions contractuelles détaillées seront fournies lors de la souscription.</p>
+    </div>`)}
+  ${ctaSection()}`;
+
+PAGES.about = () => `
+  ${pageHero("À propos d'ASA", "Africa Smart Accounting naît d'une conviction : la gestion financière ne doit plus être un obstacle pour les entreprises africaines.")}
+  ${section(`
+    ${sectionHeading("Ce qui nous guide", "Notre raison d'être, notre méthode et notre ambition.")}
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      ${[["eye","Notre vision","Un écosystème entrepreneurial africain où chaque entreprise, quelle que soit sa taille, gère ses finances avec clarté et confiance."],
+         ["target","Notre mission","Rendre la gestion financière plus accessible, plus structurée et plus efficace pour les entreprises africaines."],
+         ["compass","Notre approche","Partir des réalités du terrain — WhatsApp, Mobile Money, factures MECeF — et les transformer en données comptables structurées."],
+         ["handshake","Notre engagement envers les PME","Des outils simples, une tarification juste et un accompagnement de proximité, dès Cotonou et Abomey-Calavi."],
+         ["globe-2","Notre ambition régionale","Devenir la solution de référence de pré-comptabilité pour les entreprises de l'espace OHADA, en Afrique francophone."]]
+        .map(([ic, t, d]) => card(ic, t, d)).join("")}
+    </div>`)}
+  ${ctaSection()}`;
+
+PAGES.contact = () => `
+  ${pageHero("Contactez-nous", "Démonstration, inscription ou question : notre équipe vous répond.")}
+  ${section(`
+    <div class="grid gap-10 lg:grid-cols-3">
+      <div class="lg:col-span-2">
+        <form id="contact-form" novalidate class="space-y-5">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <label for="c-nom" class="text-sm font-medium text-navy">Nom et prénom *</label>
+              <input id="c-nom" name="nom" class="flex h-11 w-full rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+              <p class="err text-xs text-red-600 hidden"></p>
+            </div>
+            <div class="space-y-1.5">
+              <label for="c-entreprise" class="text-sm font-medium text-navy">Nom de l'entreprise</label>
+              <input id="c-entreprise" name="entreprise" class="flex h-11 w-full rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="c-email" class="text-sm font-medium text-navy">Adresse email *</label>
+              <input id="c-email" name="email" type="email" class="flex h-11 w-full rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+              <p class="err text-xs text-red-600 hidden"></p>
+            </div>
+            <div class="space-y-1.5">
+              <label for="c-tel" class="text-sm font-medium text-navy">Téléphone *</label>
+              <input id="c-tel" name="telephone" type="tel" placeholder="+229 …" class="flex h-11 w-full rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+              <p class="err text-xs text-red-600 hidden"></p>
+            </div>
+            <div class="space-y-1.5">
+              <label for="c-type" class="text-sm font-medium text-navy">Type de structure</label>
+              <select id="c-type" name="type" class="flex h-11 w-full rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <option>PME</option><option>Commerce</option><option>École privée</option><option>Pharmacie</option><option>Coopérative</option><option>Cabinet comptable</option><option>Autre</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label for="c-sujet" class="text-sm font-medium text-navy">Sujet</label>
+              <select id="c-sujet" name="sujet" class="flex h-11 w-full rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <option>Demande de démonstration</option><option>Demande d'inscription</option><option>Question sur les tarifs</option><option>Partenariat</option><option>Support</option><option>Autre</option>
+              </select>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label for="c-message" class="text-sm font-medium text-navy">Message *</label>
+            <textarea id="c-message" name="message" class="flex min-h-[120px] w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+            <p class="err text-xs text-red-600 hidden"></p>
+          </div>
+          <p id="c-global" class="hidden text-sm text-red-600" role="alert"></p>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-white text-sm font-semibold h-12 px-8 hover:bg-primary-hover disabled:opacity-50">Envoyer le message</button>
+        </form>
+        <div id="contact-success" class="hidden rounded-2xl border border-success/30 bg-success/5 p-6 mt-4">
+          <div class="flex items-start gap-3">
+            <i data-lucide="check-circle-2" class="text-success"></i>
+            <div><p class="font-semibold text-navy">Message envoyé, merci !</p><p class="mt-1 text-sm text-slategray">Nous revenons vers vous dans les meilleurs délais.</p></div>
+          </div>
+        </div>
+      </div>
+      <aside>
+        <div class="rounded-2xl border border-slate-100 bg-white shadow-card p-6">
+          <h3 class="font-semibold text-navy">Nos coordonnées</h3>
+          ${CONTACT.email ? `<p class="mt-2 text-sm">Email : <a class="text-primary hover:underline" href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>` : `<p class="mt-2 text-sm text-slategray italic">Email : à configurer par le fondateur.</p>`}
+          ${CONTACT.phone ? `<p class="mt-2 text-sm">Téléphone : <a class="text-primary hover:underline" href="tel:${CONTACT.phone}">${CONTACT.phone}</a></p>` : `<p class="mt-2 text-sm text-slategray italic">Téléphone : à configurer par le fondateur.</p>`}
+          <p class="mt-2 text-sm">Localisation : ${esc(CONTACT.address)}</p>
+        </div>
+      </aside>
+    </div>`)}`;
+
+PAGES.faq = () => `
+  ${pageHero("Questions fréquentes", "Tout ce que vous devez savoir sur ASA.")}
+  ${section(`
+    <div class="mx-auto max-w-3xl divide-y divide-slate-100">
+      ${[["Qu'est-ce que la pré-comptabilité ?","La pré-comptabilité consiste à organiser et structurer en amont vos documents et transactions financières, pour que le travail de votre comptable soit plus rapide, plus fiable et moins coûteux."],
+         ["ASA remplace-t-il mon comptable ?","Non. ASA prépare et structure vos données ; votre comptable reste l'expert qui valide et produit vos états financiers selon le référentiel SYSCOHADA."],
+         ["Comment envoyer mes documents ?","Vous pouvez envoyer vos factures et reçus via WhatsApp ou les importer directement dans votre espace ASA."],
+         ["ASA gère-t-il les factures MECeF ?","Oui, la reconnaissance des factures MECeF est prévue. Ce module est actuellement en développement."],
+         ["Puis-je importer mes relevés Mobile Money et bancaires ?","Oui, ASA permet d'importer vos relevés Mobile Money et vos relevés bancaires pour centraliser tous vos flux."],
+         ["Le rapprochement des transactions est-il disponible ?","Le rapprochement automatique des transactions avec les justificatifs est en développement. Il sera proposé aux clients dès qu'il sera finalisé."],
+         ["Combien coûte ASA ?","Trois formules : Starter à 10 000 FCFA/mois, Croissance à 25 000 FCFA/mois et Cabinet Pro à 75 000 FCFA/mois. Voir la page Tarifs."],
+         ["ASA est-il conforme au SYSCOHADA ?","La pré-imputation assistée d'ASA s'appuie sur le plan de comptes SYSCOHADA révisé. Les propositions restent à valider par vous ou votre comptable."],
+         ["Mes données sont-elles sécurisées ?","La protection de vos données est une priorité. Les détails de notre politique de confidentialité seront publiés dès leur finalisation."],
+         ["Où ASA est-il disponible ?","ASA est déployé au Bénin, principalement à Cotonou et Abomey-Calavi, avec une ambition régionale dans l'espace OHADA."]]
+        .map(([q, a], i) => `
+        <div class="py-1">
+          <button class="faq-q flex w-full items-center justify-between py-4 text-left text-base font-semibold text-navy hover:text-primary" aria-expanded="false" data-i="${i}">
+            ${q}<i data-lucide="chevron-down" class="h-5 w-5 shrink-0 text-slategray transition-transform"></i>
+          </button>
+          <div class="faq-a hidden pb-5 pr-8 text-sm text-slategray leading-relaxed">${a}</div>
+        </div>`).join("")}
+    </div>`)}
+  ${ctaSection()}`;
+
+const authPage = (mode) => `
+  <div class="flex min-h-[70vh] items-center justify-center bg-primary-soft px-4 py-16">
+    <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-card">
+      <div class="mb-6 flex justify-center">
+        <a href="#/home" class="flex items-center gap-2">
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">ASA</span>
+        </a>
+      </div>
+      <h1 class="text-center text-xl font-bold text-navy">${mode === "login" ? "Connexion à votre espace" : "Créer votre compte ASA"}</h1>
+      <form id="auth-form" data-mode="${mode}" novalidate class="mt-6 space-y-4">
+        ${mode === "register" ? `
+        <div class="space-y-1.5"><label for="a-nom" class="text-sm font-medium text-navy">Nom et prénom *</label>
+          <input id="a-nom" name="nom" class="w-full h-11 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" /><p class="err text-xs text-red-600 hidden"></p></div>
+        <div class="space-y-1.5"><label for="a-entreprise" class="text-sm font-medium text-navy">Nom de l'entreprise</label>
+          <input id="a-entreprise" name="entreprise" class="w-full h-11 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" /></div>
+        <div class="space-y-1.5"><label for="a-tel" class="text-sm font-medium text-navy">Téléphone *</label>
+          <input id="a-tel" name="telephone" type="tel" placeholder="+229 …" class="w-full h-11 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" /><p class="err text-xs text-red-600 hidden"></p></div>` : ""}
+        <div class="space-y-1.5"><label for="a-email" class="text-sm font-medium text-navy">Email</label>
+          <input id="a-email" name="email" type="email" autocomplete="email" class="w-full h-11 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" /><p class="err text-xs text-red-600 hidden"></p></div>
+        <div class="space-y-1.5"><label for="a-pass" class="text-sm font-medium text-navy">Mot de passe</label>
+          <input id="a-pass" name="password" type="password" autocomplete="${mode === "login" ? "current" : "new"}-password" class="w-full h-11 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary" /><p class="err text-xs text-red-600 hidden"></p></div>
+        <p id="a-global" class="hidden text-sm text-red-600" role="alert"></p>
+        <button type="submit" class="w-full inline-flex items-center justify-center rounded-lg bg-primary text-white text-sm font-semibold h-11 hover:bg-primary-hover disabled:opacity-50">${mode === "login" ? "Se connecter" : "Créer mon compte"}</button>
+      </form>
+      <p class="mt-6 text-center text-sm text-slategray">
+        ${mode === "login"
+          ? `Pas encore de compte ? <a href="#/register" class="font-semibold text-primary hover:underline">Créer un compte</a>`
+          : `Déjà inscrit ? <a href="#/login" class="font-semibold text-primary hover:underline">Se connecter</a>`}
+      </p>
+    </div>
+  </div>`;
+PAGES.login = () => authPage("login");
+PAGES.register = () => authPage("register");
+
+PAGES.legal = (kind) => {
+  const content = {
+    mentions: ["Mentions légales", [
+      "Éditeur : ASA – Africa Smart Accounting. Statut juridique, numéro RCCM et siège social : à compléter par le fondateur.",
+      `Contact : ${CONTACT.email || "à configurer"} · ${CONTACT.phone || "à configurer"} · ${CONTACT.address}.`,
+      "Hébergeur : à compléter par le fondateur (nom, adresse, coordonnées).",
+      "Directeur de la publication : à compléter par le fondateur."]],
+    confidentialite: ["Politique de confidentialité", [
+      "ASA collecte uniquement les données nécessaires à la fourniture du service : identité, coordonnées, documents comptables que vous transmettez.",
+      "Vos données ne sont ni vendues, ni cédées à des tiers. Elles sont utilisées exclusivement pour l'exploitation du service.",
+      "Vous disposez de droits d'accès, de rectification et de suppression de vos données.",
+      "Politique détaillée (durées de conservation, sous-traitants, cookies) : à finaliser par le fondateur avant mise en production."]],
+    conditions: ["Conditions d'utilisation", [
+      "ASA est un outil d'aide à la pré-comptabilité. Il ne remplace ni un expert-comptable, ni une obligation légale de tenue de comptes.",
+      "Les propositions de pré-imputation doivent être validées par l'utilisateur ou son professionnel comptable.",
+      "Les tarifs et volumes sont décrits sur la page Tarifs ; les frais éventuels hors forfait seront communiqués avant facturation.",
+      "CGU complètes : à finaliser par le fondateur avant mise en production."]],
+  };
+  const [title, paras] = content[kind] || content.mentions;
+  return `${pageHero(title)}${section(`<div class="mx-auto max-w-3xl space-y-4 text-slategray leading-relaxed">${paras.map((p) => `<p>${p}</p>`).join("")}</div>`)}`;
+};
+
+PAGES.notfound = () => `
+  <div class="flex min-h-[60vh] flex-col items-center justify-center gap-6 text-center px-4">
+    <h1 class="text-6xl font-bold text-navy">404</h1>
+    <p class="text-slategray">La page que vous cherchez n'existe pas ou a été déplacée.</p>
+    ${btn("Retour à l'accueil", "home")}
+  </div>`;
+
+/* =========================================================
+   ROUTER
+   ========================================================= */
+const SEO = {
+  home: ["ASA – Africa Smart Accounting | Pré-comptabilité simplifiée pour PME OHADA", "ASA centralise vos factures, reçus et transactions Mobile Money et prépare vos opérations comptables. Bénin, espace OHADA."],
+  features: ["Fonctionnalités | ASA", "Collecte WhatsApp, factures MECeF, relevés Mobile Money, rapprochement, pré-imputation SYSCOHADA et exports : découvrez les modules ASA."],
+  "solutions-pme": ["ASA pour les PME | ASA", "Organisez vos factures, suivez votre trésorerie et préparez vos documents comptables."],
+  "solutions-cabinets": ["ASA pour les cabinets | ASA", "Centralisez les pièces de vos clients et accélérez la préparation comptable."],
+  solutions: ["Nos solutions | ASA", "Des parcours pour les PME et les cabinets comptables de l'espace OHADA."],
+  pricing: ["Tarifs | ASA", "Formules Starter, Croissance et Cabinet Pro en FCFA pour l'espace OHADA."],
+  about: ["À propos | ASA", "La mission d'ASA : rendre la gestion financière accessible et efficace pour les entreprises africaines."],
+  contact: ["Contact | ASA", "Contactez l'équipe ASA pour une démonstration ou une inscription."],
+  faq: ["FAQ | ASA", "Questions fréquentes sur ASA : pré-comptabilité, MECeF, Mobile Money, SYSCOHADA, tarifs."],
+  login: ["Connexion | ASA", "Connectez-vous à votre espace ASA."],
+  register: ["Inscription | ASA", "Créez votre compte ASA."],
+};
+
+function currentRoute() {
+  const hash = location.hash.replace(/^#\/?/, "") || "home";
+  const [page, query] = hash.split("?");
+  return { page: page || "home", params: new URLSearchParams(query || "") };
+}
+
+function render() {
+  const { page, params } = currentRoute();
+  const known = PAGES[page] ? page : "notfound";
+  const app = document.getElementById("app");
+  app.innerHTML = PAGES[known](page === "legal" ? undefined : known) || PAGES[known]();
+
+  // Titre / description SEO par page
+  const seo = SEO[known] || ["Page introuvable | ASA", "Cette page n'existe pas."];
+  if (page === "legal") {
+    const t = { mentions: "Mentions légales", confidentialite: "Politique de confidentialité", conditions: "Conditions d'utilisation" }[page] || "Informations légales";
+    document.title = `${t} | ASA – Africa Smart Accounting`;
+  } else {
+    document.title = seo[0];
+    const md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute("content", seo[1]);
+  }
+
+  renderNavbar();
+  renderFooter();
+  window.scrollTo(0, 0);
+  lucide.createIcons();
+  observeFades();
+
+  // Pré-remplissage du sujet depuis ?sujet=demonstration|inscription
+  if (known === "contact") {
+    const s = params.get("sujet");
+    if (s === "demonstration") document.getElementById("c-sujet").value = "Demande de démonstration";
+    if (s === "inscription") document.getElementById("c-sujet").value = "Demande d'inscription";
+    bindContactForm();
+  }
+  if (known === "login" || known === "register") bindAuthForm();
+}
+
+window.addEventListener("hashchange", render);
+
+/* ---------- Animations d'apparition ---------- */
+let observer;
+function observeFades() {
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("visible"); observer.unobserve(e.target); } });
+  }, { rootMargin: "-40px" });
+  document.querySelectorAll(".fade").forEach((el) => observer.observe(el));
+}
+
+/* ---------- Validation & gestion d'erreurs ---------- */
+function setErr(input, msg) {
+  const p = input.closest("div")?.querySelector(".err") || input.parentElement.querySelector(".err");
+  if (p) { p.textContent = msg || ""; p.classList.toggle("hidden", !msg); }
+  input.classList.toggle("border-red-400", !!msg);
+}
+
+function bindContactForm() {
+  const form = document.getElementById("contact-form");
+  if (!form) return;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = form.elements, global = document.getElementById("c-global");
+    let ok = true;
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, telRe = /^[+\d][\d\s-]{7,}$/;
+    if (!f.nom.value.trim()) { setErr(f.nom, "Veuillez indiquer votre nom et prénom."); ok = false; } else setErr(f.nom);
+    if (!emailRe.test(f.email.value)) { setErr(f.email, "Adresse email invalide."); ok = false; } else setErr(f.email);
+    if (!telRe.test(f.telephone.value)) { setErr(f.telephone, "Numéro de téléphone invalide."); ok = false; } else setErr(f.telephone);
+    if (f.message.value.trim().length < 10) { setErr(f.message, "Votre message doit contenir au moins 10 caractères."); ok = false; } else setErr(f.message);
+    global.classList.add("hidden");
+    if (!ok) return;
+    const b = form.querySelector("button[type=submit]");
+    b.disabled = true; b.textContent = "Envoi…";
+    // TODO fondateur : remplacer par l'endpoint réel (backend ou service d'email)
+    fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) })
+      .then((r) => { if (!r.ok) throw new Error(); form.classList.add("hidden"); document.getElementById("contact-success").classList.remove("hidden"); lucide.createIcons(); })
+      .catch(() => { global.textContent = "Une erreur est survenue. Réessayez ou contactez-nous directement."; global.classList.remove("hidden"); })
+      .finally(() => { b.disabled = false; b.textContent = "Envoyer le message"; });
+  });
+}
+
+function bindAuthForm() {
+  const form = document.getElementById("auth-form");
+  if (!form) return;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = form.elements, global = document.getElementById("a-global"), mode = form.dataset.mode;
+    let ok = true;
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, telRe = /^[+\d][\d\s-]{7,}$/;
+    if (mode === "register") {
+      if (!f.nom.value.trim()) { setErr(f.nom, "Veuillez indiquer votre nom et prénom."); ok = false; } else setErr(f.nom);
+      if (!telRe.test(f.telephone.value)) { setErr(f.telephone, "Numéro de téléphone invalide."); ok = false; } else setErr(f.telephone);
+    }
+    if (!emailRe.test(f.email.value)) { setErr(f.email, "Adresse email invalide."); ok = false; } else setErr(f.email);
+    if (f.password.value.length < (mode === "register" ? 8 : 6)) { setErr(f.password, `Mot de passe : au moins ${mode === "register" ? 8 : 6} caractères.`); ok = false; } else setErr(f.password);
+    global.classList.add("hidden");
+    if (!ok) return;
+    const b = form.querySelector("button[type=submit]");
+    b.disabled = true; b.textContent = mode === "login" ? "Connexion…" : "Création…";
+    // TODO fondateur : brancher sur votre API d'authentification
+    fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) })
+      .then((r) => { if (!r.ok) throw new Error(); location.hash = "#/home"; })
+      .catch(() => { global.textContent = "Identifiants incorrects ou service momentanément indisponible."; global.classList.remove("hidden"); })
+      .finally(() => { b.disabled = false; b.textContent = mode === "login" ? "Se connecter" : "Créer mon compte"; });
+  });
+}
+
+/* ---------- FAQ accordéon (délégation) ---------- */
+document.addEventListener("click", (e) => {
+  const q = e.target.closest(".faq-q");
+  if (!q) return;
+  const a = q.nextElementSibling;
+  const open = !a.classList.contains("hidden");
+  a.classList.toggle("hidden", open);
+  q.setAttribute("aria-expanded", String(!open));
+  q.querySelector("[data-lucide]")?.classList.toggle("rotate-180", !open);
+});
+
+/* ---------- Ombre navbar au scroll ---------- */
+window.addEventListener("scroll", () => {
+  const nb = document.getElementById("navbar");
+  nb.classList.toggle("shadow-sm", window.scrollY > 8);
+  nb.classList.toggle("border-slate-100", window.scrollY > 8);
+});
+
+render();
+</script>
+</body>
+</html>
